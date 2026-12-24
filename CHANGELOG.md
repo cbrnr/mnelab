@@ -1,4 +1,6 @@
 ## [UNRELEASED] · YYYY-MM-DD
+### 🔧 Fixed
+- Keep the events of all data sets when appending data and fix the corresponding history commands ([#726](https://github.com/cbrnr/mnelab/pull/726) by [Ranjan Sharma](https://github.com/Konseptt))
 
 ## [1.7.1] · 2026-10-19
 ### 🌀 Changed
