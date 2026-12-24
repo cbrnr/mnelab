@@ -1069,19 +1069,23 @@ class Model:
         for idx in selected_idx:  # ensure all source datasets are in memory
             self.reload_dataset(idx)
         self.current["name"] += " (appended)"
-        datasets = [self.current["data"]]
-        indices = []
-
-        for idx in selected_idx:
-            datasets.append(self.data[idx]["data"])
-            indices.append(f"datasets[{idx}]")
+        datasets = [self.current, *(self.data[idx] for idx in selected_idx)]
+        data = [dataset["data"] for dataset in datasets]
+        names = ", ".join(["data", *(f"datasets[{idx}]" for idx in selected_idx)])
 
         if self.current["dtype"] == "raw":
-            self.current["data"] = mne.concatenate_raws(datasets)
-            self.history.append(f"mne.concatenate_raws(data, {', '.join(indices)})")
+            self.current["data"], self.current["events"] = mne.concatenate_raws(
+                data, events_list=[dataset["events"] for dataset in datasets]
+            )
+            self.current["data"].events = self.current["events"]
+            self.history.append(
+                f"data, data.events = mne.concatenate_raws([{names}], "
+                f"events_list=[d.events for d in [{names}]])"
+            )
         elif self.current["dtype"] == "epochs":
-            self.current["data"] = mne.concatenate_epochs(datasets)
-            self.history.append(f"mne.concatenate_epochs(data, {', '.join(indices)})")
+            self.current["data"] = mne.concatenate_epochs(data)
+            self.current["events"] = self.current["data"].events
+            self.history.append(f"data = mne.concatenate_epochs([{names}])")
 
     def start_ica(
         self, n_components, method, fit_params, exclude_bad_segments, callback
