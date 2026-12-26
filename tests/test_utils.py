@@ -283,6 +283,30 @@ def test_merge_overlapping_events():
     np.testing.assert_allclose(annots.duration, [4.5])
 
 
+@pytest.mark.parametrize(
+    "events",
+    [
+        [[1 * SFREQ, 0, 1]],  # no end event
+        [[0.5 * SFREQ, 0, 2], [1 * SFREQ, 0, 1]],  # end event before start event
+    ],
+)
+def test_extend_end_without_complete_interval(events):
+    """Test that the end is annotated if no start event has a matching end event."""
+    annots = annotations_between_events(
+        events=np.array(events, dtype=int),
+        sfreq=SFREQ,
+        start_events=[1],
+        end_events=[2],
+        annotation="Bad Segment",
+        max_time=10.0,
+        extend_start=False,
+        extend_end=True,
+    )
+
+    np.testing.assert_allclose(annots.onset, [1.0])
+    np.testing.assert_allclose(annots.duration, [9.0])
+
+
 def test_clamp_to_min_max_time(events):
     """Test that annotations are clamped to max_time and not starting before 0."""
     annots = annotations_between_events(
