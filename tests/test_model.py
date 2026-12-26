@@ -96,6 +96,43 @@ def test_append_data(edf_files, duplicate_data):
     )
 
 
+@pytest.mark.parametrize("epochs", [False, True])
+def test_append_data_events(tmp_path, epochs):
+    """Test that events are appended and that the history gives the same result."""
+    model = Model()
+    for i in range(3):
+        signal = np.zeros((1, 1000))
+        signal[0, [200, 700]] = 1  # events are at the only non-zero samples
+        raw = mne.io.RawArray(signal, mne.create_info(["Cz"], 100, "eeg"))
+        raw.save(tmp_path / f"{i}_raw.fif")
+        model.load(tmp_path / f"{i}_raw.fif")
+        if i < 2:  # the last data set has no events
+            model.set_events(np.array([[200, 0, 1], [700, 0, 2]]), row_ids=[0, 1])
+        model.crop(1, 9)
+        if epochs:
+            model.set_events(np.array([[200, 0, 1], [700, 0, 2]]))
+            model.epoch_data([1, 2], tmin=0, tmax=0.5, baseline=None)
+    model.index = 0
+    model.append_data([1, 2])
+
+    data, events = model.current["data"], model.current["events"]
+    if epochs:
+        assert len(data) == 6
+        np.testing.assert_array_equal(events, data.events)
+        assert model.history[-1] == (
+            "data = mne.concatenate_epochs([data, datasets[1], datasets[2]])"
+        )
+    else:
+        assert events[:, 2].tolist() == [1, 2, 1, 2]
+        samples = events[:, 0] - data.first_samp
+        np.testing.assert_array_equal(data.get_data()[0, samples], 1)
+        namespace = {}
+        history = [*model.history[:-1], "data = datasets[0]", model.history[-1]]
+        exec("\n".join(history), namespace)  # noqa: S102
+        np.testing.assert_array_equal(namespace["data"].events, events)
+        np.testing.assert_array_equal(namespace["data"].get_data(), data.get_data())
+
+
 def test_history_syntax_is_validated():
     """Invalid history syntax raises an error during tests."""
     model = Model()
