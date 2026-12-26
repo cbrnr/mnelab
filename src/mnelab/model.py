@@ -898,11 +898,22 @@ class Model:
     @data_changed
     @pipeline_step
     def resample(self, sfreq):
+        old_sfreq = self.current["data"].info["sfreq"]
         has_nan = resample_with_nan(self.current["data"], sfreq)
         self.current["name"] += f" ({sfreq}\u2009Hz)"
         # plain resampling would spread NaN over all samples
         func = "resample_with_nan(data, " if has_nan else "data.resample("
         self.history.append(f"{func}{sfreq})")
+        events = self.current["events"]
+        if self.current["dtype"] == "raw" and events is not None and len(events) > 0:
+            events = events.copy()
+            events[:, 0] = np.round(events[:, 0] * sfreq / old_sfreq).astype(int)
+            self.current["events"] = events
+            self.current["data"].events = events
+            self.history.append(
+                "data.events[:, 0] = "
+                f"np.round(data.events[:, 0] * {sfreq} / {old_sfreq}).astype(int)"
+            )
 
     @data_changed
     @pipeline_step

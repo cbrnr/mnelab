@@ -267,7 +267,6 @@ def annotations_between_events(
             boundaries = []
             if len(starts_raw) > 0:
                 boundaries.append(starts_raw[-1] + start_offset)
-                last_valid_end_time = raw_end
             if len(ends_raw) > 0:
                 boundaries.append(ends_raw[-1] + end_offset)
             if boundaries:
