@@ -13,6 +13,7 @@ from mne import Annotations
 
 from mnelab.dialogs.rename_channels import RenameChannelsDialog
 from mnelab.model import InvalidAnnotationsError, Model
+from mnelab.utils import resample_with_nan
 
 
 @pytest.fixture(scope="module")
@@ -456,3 +457,28 @@ def test_set_annotations_after_crop_keeps_onsets():
 def test_history_header_imports():
     """The History of a new model starts with imports that exist."""
     exec("\n".join(Model().history), {})  # noqa: S102
+
+
+@pytest.mark.parametrize("with_nan", [False, True])
+def test_resample_events(edf_files, with_nan):
+    """Test that events keep their time and that the history reproduces them."""
+    model = Model()
+    model.load(edf_files[0])
+    raw = model.current["data"]
+    if with_nan:
+        raw._data[0, 500:510] = np.nan
+    events = np.array([[256, 0, 1], [1000, 0, 2], [2560, 0, 1]])
+    model.set_events(events)
+    before = raw.copy()
+    before.events = events.copy()
+
+    model.resample(64)
+
+    np.testing.assert_array_equal(
+        model.current["events"], [[64, 0, 1], [250, 0, 2], [640, 0, 1]]
+    )
+    np.testing.assert_array_equal(events[:, 0], [256, 1000, 2560])
+    namespace = {"data": before, "np": np, "resample_with_nan": resample_with_nan}
+    exec("\n".join(model.history[-2:]), namespace)  # noqa: S102
+    np.testing.assert_array_equal(before.events, model.current["events"])
+    np.testing.assert_array_equal(before.get_data(), raw.get_data())

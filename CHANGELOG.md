@@ -1,5 +1,6 @@
 ## [UNRELEASED] · YYYY-MM-DD
 ### 🔧 Fixed
+- Fix event positions after resampling raw data ([#724](https://github.com/cbrnr/mnelab/pull/724) by [Ranjan Sharma](https://github.com/Konseptt))
 - Fix an error when creating annotations between events if no start event is followed by an end event ([#725](https://github.com/cbrnr/mnelab/pull/725) by [Ranjan Sharma](https://github.com/Konseptt))
 
 ## [1.7.1] · 2026-10-19
